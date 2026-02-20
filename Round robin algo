@@ -1,0 +1,86 @@
+n = int(input("Enter number of processes: "))
+
+processes = []
+arrival_time = []
+burst_time = []
+
+for i in range(n):
+    print(f"\nProcess P{i+1}")
+    at = int(input("Enter Arrival Time: "))
+    bt = int(input("Enter Burst Time: "))
+    
+    processes.append("P" + str(i+1))
+    arrival_time.append(at)
+    burst_time.append(bt)
+
+time_slice = int(input("\nEnter Time Slice (Quantum): "))
+
+remaining_bt = burst_time.copy()
+completion_time = [0] * n
+waiting_time = [0] * n
+turnaround_time = [0] * n
+
+time = 0
+ready_queue = []
+visited = [False] * n
+
+print("\nExecution Order:")
+
+while True:
+    done = True
+    
+    for i in range(n):
+        # Add process to ready queue if arrived and not visited
+        if arrival_time[i] <= time and not visited[i]:
+            ready_queue.append(i)
+            visited[i] = True
+    
+    if not ready_queue:
+        time += 1
+        continue
+
+    index = ready_queue.pop(0)
+    
+    # CASE 1: Burst Time < Time Slice
+    if remaining_bt[index] < time_slice:
+        print(processes[index], end=" -> ")
+        time += remaining_bt[index]
+        remaining_bt[index] = 0
+        completion_time[index] = time
+    # CASE 2: Burst Time >= Time Slice
+    else:
+        print(processes[index], end=" -> ")
+        time += time_slice
+        remaining_bt[index] -= time_slice
+    
+    # Add newly arrived processes during execution
+    for i in range(n):
+        if arrival_time[i] <= time and not visited[i]:
+            ready_queue.append(i)
+            visited[i] = True
+
+    # If process still has remaining burst time, add back to queue
+    if remaining_bt[index] > 0:
+        ready_queue.append(index)
+    else:
+        done = all(bt == 0 for bt in remaining_bt)
+    
+    if done:
+        break
+
+print("End")
+
+# Calculate Turnaround Time and Waiting Time
+for i in range(n):
+    turnaround_time[i] = completion_time[i] - arrival_time[i]
+    waiting_time[i] = turnaround_time[i] - burst_time[i]
+
+print("\nProcess\tAT\tBT\tCT\tTAT\tWT")
+for i in range(n):
+    print(f"{processes[i]}\t{arrival_time[i]}\t{burst_time[i]}\t{completion_time[i]}\t{turnaround_time[i]}\t{waiting_time[i]}")
+
+avg_wt = sum(waiting_time) / n
+avg_tat = sum(turnaround_time) / n
+
+print(f"\nAverage Waiting Time: {avg_wt:.2f}")
+print(f"Average Turnaround Time: {avg_tat:.2f}")
